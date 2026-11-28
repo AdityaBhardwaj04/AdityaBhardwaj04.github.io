@@ -211,7 +211,9 @@ export default function writeupsPlugin(): Plugin {
           image: OG_IMAGES.default,
           jsonLd: homeJsonLd(),
         });
-        return html.replace(/<title>[\s\S]*?<\/title>/, tags);
+        // Search engine ownership verification — required on the homepage only.
+        const verification = `<meta name="google-site-verification" content="${SITE.googleSiteVerification}" />`;
+        return html.replace(/<title>[\s\S]*?<\/title>/, `${tags}\n    ${verification}`);
       },
     },
 
