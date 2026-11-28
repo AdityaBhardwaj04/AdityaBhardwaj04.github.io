@@ -19,6 +19,8 @@ export const SITE = {
     'with methodology, payloads and fixes.',
   profile: PROFILE,
   links: PROFILE_LINKS,
+  /** Google Search Console ownership token (HTML-tag method). Emitted on the homepage only. */
+  googleSiteVerification: 'Lo18blkgUSqCOYMoAuA3MlBKi406PhSs-VC4BcAFp60',
   sameAs: [PROFILE_LINKS.github, PROFILE_LINKS.linkedin, PROFILE_LINKS.htb, 'https://medium.com/@abd.aditya10'],
 } as const;
 
