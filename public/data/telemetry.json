@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-27T01:22:09Z",
+  "generatedAt": "2026-11-28T14:51:57Z",
   "data": {
     "github": {
       "repositories": 33,
       "latestRepository": "AdityaBhardwaj04.github.io",
-      "lastCommit": "2026-11-26T01:24:24Z"
+      "lastCommit": "2026-11-28T12:23:38Z"
     },
     "htb": {
       "machinesSolved": 8,
       "rank": "Script Kiddie",
-      "globalRanking": 1012
+      "globalRanking": 1016
     }
   }
 }
