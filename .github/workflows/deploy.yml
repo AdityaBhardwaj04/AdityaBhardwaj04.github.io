@@ -51,6 +51,12 @@ jobs:
           VITE_EMAILJS_PUBLIC_KEY: ${{ secrets.VITE_EMAILJS_PUBLIC_KEY }}
         run: npm run build
 
+      # Validates the freshly built ./dist (canonicals, sitemap, robots, JSON-LD,
+      # Open Graph). A failure stops the job before the artifact is uploaded,
+      # so the deploy job (needs: build) never runs.
+      - name: 🔎 Validate SEO
+        run: npm run validate:seo
+
       - name: 📤 Upload GitHub Pages Artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:

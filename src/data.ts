@@ -1,4 +1,4 @@
-import { Skill, Project, CtfChallenge, Certification, CtfWriteup, PlatformActivity, Profile } from './types';
+import { Skill, Project, CtfChallenge, Certification, PlatformActivity, Profile } from './types';
 
 export const PROFILE: Profile = {
   headline: 'MS Cybersecurity Student | Application Security | Cloud Security',
@@ -429,35 +429,6 @@ export const CERTIFICATIONS: Certification[] = [
     verifyLabel: 'Credly',
     description: 'Cisco Networking Academy course badge covering network fundamentals, IP connectivity, security fundamentals, and network automation, including routing, switching, wireless networking, and network programmability.',
     skillsVerified: ['Network Fundamentals', 'IP Connectivity & Routing', 'Security Fundamentals', 'Network Access & Switching', 'IP Services (DHCP, NAT, NTP)', 'Automation & Programmability']
-  },
-];
-
-export const CTF_WRITEUPS: CtfWriteup[] = [
-  {
-    id: 'writeup-facts',
-    title: 'I Hit a Dead End Halfway Through This HTB Machine — Here\'s How I Got Root Anyway',
-    platform: 'Hack The Box',
-    machine: 'Facts',
-    summary: 'Full root walkthrough exploiting mass assignment (CVE-2025-2304), arbitrary file read (CVE-2024-46987), SSH key extraction with passphrase cracking, and privilege escalation via facter misconfiguration.',
-    topics: ['Mass Assignment', 'Arbitrary File Read', 'SSH Key Cracking', 'Privilege Escalation', 'Ruby Exploitation'],
-    url: 'https://medium.com/@abd.aditya10/i-hit-a-dead-end-halfway-through-this-htb-machine-heres-how-i-got-root-anyway-531540e2845c'
-  },
-  {
-    id: 'writeup-thetoppers',
-    title: 'I Hacked an S3 Bucket in Under 10 Minutes — Here\'s Exactly How',
-    platform: 'Hack The Box',
-    machine: 'Thetoppers',
-    summary: 'Demonstrated a complete attack chain against a misconfigured S3-compatible storage service — from subdomain enumeration to unauthenticated bucket access to webshell upload and reverse shell.',
-    topics: ['S3 Bucket Misconfiguration', 'Subdomain Enumeration', 'Webshell Upload', 'Reverse Shell', 'AWS CLI'],
-    url: 'https://medium.com/@abd.aditya10/i-hacked-an-s3-bucket-in-under-10-minutes-heres-exactly-how-55379107c45f'
-  },
-  {
-    id: 'writeup-ine-hostbased',
-    title: 'Exploiting Weak Credentials, WebDAV, and SMB Shares — An INE Host-Based Attacks Walkthrough',
-    platform: 'INE Labs',
-    summary: 'Walkthrough of a multi-target Windows penetration test chaining HTTP Basic Auth brute-forcing, WebDAV file upload for RCE via ASP webshell, and SMB share enumeration for lateral movement.',
-    topics: ['Credential Brute-forcing', 'WebDAV Exploitation', 'ASP Webshell', 'SMB Enumeration', 'Windows Post-Exploitation'],
-    url: 'https://medium.com/@abd.aditya10/exploiting-weak-credentials-webdav-and-smb-shares-an-ine-host-based-attacks-walkthrough-a6fecc4978a8'
   },
 ];
 
