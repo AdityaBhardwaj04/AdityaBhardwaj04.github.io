@@ -23,7 +23,7 @@
     "vite": "^6.2.3"
   },
   "devDependencies": {
-    "@types/node": "^22.14.0",
+    "@types/node": "^26.6.6",
     "esbuild": "^0.25.0",
     "highlight.js": "^11.11.1",
     "marked": "^18.3.0",
