@@ -71,16 +71,6 @@ export interface Profile {
   milestone: string;
 }
 
-export interface CtfWriteup {
-  id: string;
-  title: string;
-  platform: string;
-  machine?: string;
-  summary: string;
-  topics: string[];
-  url: string;
-}
-
 export interface PlatformActivity {
   id: string;
   platform: string;

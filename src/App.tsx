@@ -655,7 +655,7 @@ export default function App() {
 
           {activeTab === 'ctf' && (
             <div className="panel flex-grow flex flex-col min-h-[450px]">
-              <CtfTab challenges={ctfChallenges} onSolve={handleSolveChallenge} />
+              <CtfTab challenges={ctfChallenges} onSolve={handleSolveChallenge} onNavigate={(msg) => addLogEntry('LINK', msg)} />
             </div>
           )}
 

@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
-import { Shield, Key, Eye, Lock, Unlock, HelpCircle, Trophy, CheckCircle, RefreshCw, Terminal, Search, ExternalLink, BookOpen, Server, Crosshair } from 'lucide-react';
+import { Shield, Key, Eye, Lock, Unlock, HelpCircle, Trophy, CheckCircle, RefreshCw, Terminal, Search, ExternalLink, BookOpen, Server, Crosshair, ArrowRight } from 'lucide-react';
 import { CtfChallenge } from '../types';
-import { CTF_WRITEUPS, PLATFORM_ACTIVITY } from '../data';
+import { PLATFORM_ACTIVITY } from '../data';
+import WRITEUPS from 'virtual:writeups';
+import WriteupBrowser from './writeups/WriteupBrowser';
 
 interface CtfTabProps {
   challenges: CtfChallenge[];
   onSolve: (challengeId: string, points: number, flag: string) => void;
+  /** Optional hook into the App's live session log. */
+  onNavigate?: (message: string) => void;
 }
 
-export default function CtfTab({ challenges, onSolve }: CtfTabProps) {
+export default function CtfTab({ challenges, onSolve, onNavigate }: CtfTabProps) {
   const [ctfView, setCtfView] = useState<'challenges' | 'activity'>('challenges');
   const [selectedChallId, setSelectedChallId] = useState<string>('sqli_login');
   const [inputs, setInputs] = useState<{ [key: string]: string }>({});
@@ -117,7 +121,7 @@ export default function CtfTab({ challenges, onSolve }: CtfTabProps) {
               : 'border-term-border text-term-lightgray hover:border-term-green hover:text-term-green'
           }`}
         >
-          <BookOpen size={12} /> <span className="sm:inline hidden">[ </span>HTB / WRITEUPS<span className="sm:inline hidden"> ]</span>
+          <BookOpen size={12} /> <span className="sm:inline hidden">[ </span>WRITEUPS &amp; RESEARCH<span className="sm:inline hidden"> ]</span>
         </button>
       </div>
 
@@ -380,11 +384,32 @@ export default function CtfTab({ challenges, onSolve }: CtfTabProps) {
         </div>
       )}
 
-      {/* Activity & Writeups View */}
+      {/* Writeups & Research View */}
       {ctfView === 'activity' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="flex flex-col gap-4">
+          <div className="border border-term-border p-4 rounded bg-term-bg/50 flex flex-col gap-4">
+            <div className="flex flex-wrap justify-between items-start gap-2">
+              <div>
+                <h2 className="text-term-lightgray font-bold text-sm uppercase flex items-center gap-1.5 mb-1.5">
+                  <BookOpen size={14} /> <span className="sm:inline hidden">[ </span>WRITEUPS &amp; SECURITY RESEARCH<span className="sm:inline hidden"> ]</span>
+                </h2>
+                <p className="text-[10px] text-term-lightgray/70 leading-relaxed">
+                  Hands-on walkthroughs of authorized labs, CTF machines and security research, with methodology, evidence and remediation.
+                </p>
+              </div>
+              <a
+                href="/writeups/"
+                onClick={() => onNavigate?.('Opening writeups index...')}
+                className="text-[10px] text-term-green hover:underline flex items-center gap-1 font-bold"
+              >
+                cd /writeups <ArrowRight size={10} aria-hidden="true" />
+              </a>
+            </div>
+            <WriteupBrowser writeups={WRITEUPS} onOpen={w => onNavigate?.(`Opening writeup: ${w.title}`)} />
+          </div>
+
           {/* Platform Stats */}
-          <div className="lg:col-span-5 flex flex-col gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {PLATFORM_ACTIVITY.map((platform) => (
               <div key={platform.id} className="border border-term-border p-4 rounded bg-term-bg/50">
                 <div className="flex justify-between items-center mb-2">
@@ -426,59 +451,6 @@ export default function CtfTab({ challenges, onSolve }: CtfTabProps) {
               <span className="text-term-green font-bold block mb-1.5 uppercase"><span className="sm:inline hidden">[ </span>METHODOLOGY<span className="sm:inline hidden"> ]</span></span>
               Every writeup follows a structured approach: reconnaissance, enumeration, exploitation, and post-exploitation. Emphasis on documenting dead ends and pivots — not just the winning path.
             </div>
-          </div>
-
-          {/* Writeups */}
-          <div className="lg:col-span-7 flex flex-col gap-3">
-            <div className="border border-term-border p-4 rounded bg-term-bg/50">
-              <h2 className="text-term-lightgray font-bold text-sm uppercase flex items-center gap-1.5 mb-3">
-                <BookOpen size={14} /> <span className="sm:inline hidden">[ </span>PUBLISHED WRITEUPS<span className="sm:inline hidden"> ]</span>
-              </h2>
-              <p className="text-[10px] text-term-lightgray/70 mb-3">
-                Technical walkthroughs published on Medium documenting penetration testing labs and challenge solutions.
-              </p>
-            </div>
-
-            {CTF_WRITEUPS.map((writeup) => (
-              <div key={writeup.id} className="border border-term-border p-4 rounded bg-term-bg/50 flex flex-col gap-2.5">
-                <div className="flex justify-between items-start gap-2">
-                  <h3 className="text-term-green font-bold text-xs leading-relaxed flex-grow">
-                    {writeup.title}
-                  </h3>
-                  <a
-                    href={writeup.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-shrink-0 border border-term-green text-term-green hover:bg-term-green hover:text-term-bg transition-colors text-[10px] px-2 py-1 rounded font-bold flex items-center gap-1"
-                  >
-                    Read <ExternalLink size={10} />
-                  </a>
-                </div>
-
-                <div className="flex items-center gap-2 text-[10px]">
-                  <span className="text-term-green border border-term-green/40 px-1.5 py-0.5 rounded font-mono font-bold bg-term-darkgreen/20">
-                    {writeup.platform}
-                  </span>
-                  {writeup.machine && (
-                    <span className="text-yellow-400 font-mono font-bold">
-                      Machine: {writeup.machine}
-                    </span>
-                  )}
-                </div>
-
-                <p className="text-xs text-term-lightgray leading-relaxed">
-                  {writeup.summary}
-                </p>
-
-                <div className="flex flex-wrap gap-1.5 pt-1 border-t border-term-border/30">
-                  {writeup.topics.map((topic, idx) => (
-                    <span key={idx} className="text-[9px] bg-term-gray border border-term-border text-term-lightgray px-1.5 py-0.5 rounded font-mono">
-                      {topic}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       )}

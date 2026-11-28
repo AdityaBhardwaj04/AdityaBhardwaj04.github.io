@@ -1,0 +1,13 @@
+{
+  "name": "BLACKBOX — Aditya Bhardwaj",
+  "short_name": "BLACKBOX",
+  "description": "Cybersecurity portfolio, CTF writeups and security research by Aditya Bhardwaj.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#040d0f",
+  "theme_color": "#040d0f",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
