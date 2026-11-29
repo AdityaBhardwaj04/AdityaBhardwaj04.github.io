@@ -1,0 +1,33 @@
+# PROPOSED for AdityaBhardwaj04/AdityaBhardwaj04.github.io → .github/workflows/pr-check.yml
+# Not applied automatically: the CMS's GitHub App deliberately has no Workflows permission.
+#
+# Today deploy.yml validates only AFTER a push to main. This runs the same checks on every
+# pull request (including CMS PRs) so broken content is caught before it can be merged.
+# Then mark "PR Check / validate" as a required status check in the main branch protection rule.
+name: PR Check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # No EmailJS secrets: PRs never receive repository secrets, and the build does not need them to validate.
+      - run: npm run build
+      - run: npm run validate:seo
