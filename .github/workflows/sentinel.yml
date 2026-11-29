@@ -8,11 +8,23 @@ on:
   # Allow manual execution from the Actions tab
   workflow_dispatch:
 
+# main is protected: Sentinel publishes through the sentinel/portfolio-sync
+# branch and a pull request, never by pushing to main. It merges that PR itself,
+# but only after the required "PR Check / validate" check has passed on the
+# exact head commit (and the ruleset still enforces the check server-side).
+# All writes use PAT_TOKEN (see sentinel/publisher.py), so the built-in
+# GITHUB_TOKEN stays read-only. A PAT is required because pushes, PRs and
+# merges made with GITHUB_TOKEN do not trigger other workflows: PR Check would
+# never run on the PR, and the merge to main would not trigger Deploy.
 permissions:
-  contents: write
+  contents: read
 
-# Prevent multiple Sentinel runs at the same time; queue rather than cancel
-# so a run is never interrupted between committing and pushing
+# At most one Sentinel run executes at a time, and cancel-in-progress: false
+# means a running job is never cancelled mid-push or mid-merge. This is NOT a
+# full queue: GitHub keeps only one pending run per group, so a newer pending
+# run replaces (cancels) an older pending one. That is harmless here: every run
+# rebuilds from current state, and the publisher's push lease and SHA-pinned
+# merge protect against any overlap that does occur.
 concurrency:
   group: sentinel
   cancel-in-progress: false
@@ -21,6 +33,8 @@ jobs:
   sentinel:
     name: Sync Portfolio Data
     runs-on: ubuntu-latest
+    # ~10 min for setup, tests and the updater, plus the merge step's 35 min.
+    timeout-minutes: 55
 
     env:
       SENTINEL_GITHUB_USERNAME: ${{ vars.SENTINEL_GITHUB_USERNAME }}
@@ -31,9 +45,8 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-          token: ${{ secrets.PAT_TOKEN }}
-          # Don't leave the PAT in .git/config while third-party packages
-          # install and run; the commit step sets it only when pushing.
+          # No credentials in .git/config; the publisher authenticates
+          # each git command itself, only while publishing.
           persist-credentials: false
 
       - name: Setup Python
@@ -62,6 +75,17 @@ jobs:
         run: |
           python -m pytest sentinel/tests/ -q
 
+      # If a Sentinel PR is still open, start from its unmerged public/data/
+      # so earlier activity is carried forward. Fails (before anything is
+      # generated) if the publishing branch holds non-Sentinel changes.
+      # -I -S: stdlib only, no site-packages, while the PAT is in the env.
+      - name: Prepare Publishing Branch
+        id: prepare
+        env:
+          SENTINEL_PUBLISH_TOKEN: ${{ secrets.PAT_TOKEN }}
+        run: |
+          python -I -S sentinel/publisher.py prepare
+
       - name: Run BLACKBOX Sentinel
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -69,33 +93,21 @@ jobs:
         run: |
           python sentinel/updater.py
 
-      - name: Commit Updated Portfolio Data
-        id: commit
+      # Pushes to sentinel/portfolio-sync only (with a lease on the SHA seen
+      # by Prepare) and creates or reuses the PR into main.
+      - name: Publish Pull Request
+        id: publish
         env:
-          PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
+          SENTINEL_PUBLISH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          SENTINEL_EXPECTED_BRANCH_SHA: ${{ steps.prepare.outputs.branch_sha }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -I -S sentinel/publisher.py publish
 
-          # Embed PAT directly in the remote URL so git push is unambiguously
-          # PAT-authenticated regardless of how the credential helper resolves.
-          git remote set-url origin "https://x-access-token:${PAT_TOKEN}@github.com/${{ github.repository }}.git"
-
-          git add public/data/
-
-          if git diff --cached --quiet; then
-            echo "✅ No portfolio updates detected."
-            echo "committed=false" >> "$GITHUB_OUTPUT"
-          else
-            git commit -m "🤖 BLACKBOX Sentinel Sync"
-            # main may have moved during the run; replay this commit on top
-            git pull --rebase origin main
-            git push origin HEAD:main
-            echo "committed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      # Saved only after the commit step succeeds: if the push fails, the next
-      # run must still see the change and retry instead of treating it as done.
+      # Saved only after publishing succeeds: if the push or PR step fails, the
+      # next run must still see the change and retry instead of treating it as done.
+      # Saved BEFORE merging on purpose: once the data is in the open PR, the next
+      # run carries it forward from there (Prepare), so a failed check or merge
+      # never loses activity and never makes it regenerate duplicate events.
       - name: Save Sentinel State
         if: success()
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -103,31 +115,45 @@ jobs:
           path: sentinel/data/
           key: sentinel-state-${{ runner.os }}-${{ github.run_id }}
 
-      - name: Trigger Deploy
-        if: steps.commit.outputs.committed == 'true'
+      # Waits for "PR Check / validate" on the PR's head commit and merges only
+      # if it succeeded, pinned to that SHA. Failed/missing checks are never
+      # merged: the job fails and the PR (with its data) stays open for the next
+      # run. The merge is a push to main by the PAT, which triggers Deploy.
+      - name: Merge Validated Pull Request
+        id: merge
+        if: success() && steps.publish.outputs.pr_number != ''
+        # publisher.MERGE_BUDGET (30 min, all check waits and rebuilds) + 5 min
+        # slack for git/API calls, so the step never cuts off a merge midway.
+        timeout-minutes: 35
         env:
-          PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
+          SENTINEL_PUBLISH_TOKEN: ${{ secrets.PAT_TOKEN }}
+          SENTINEL_PR_NUMBER: ${{ steps.publish.outputs.pr_number }}
+          SENTINEL_MERGE_METHOD: ${{ vars.SENTINEL_MERGE_METHOD || 'squash' }}
         run: |
-          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST \
-            -H "Authorization: Bearer ${PAT_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/${{ github.repository }}/dispatches" \
-            -d '{"event_type":"sentinel-data-update"}')
-          if [ "$HTTP_STATUS" != "204" ]; then
-            echo "⚠️ Dispatch returned HTTP ${HTTP_STATUS} — Deploy may not trigger."
-            exit 1
-          fi
-          echo "✅ Deploy workflow dispatched."
+          python -I -S sentinel/publisher.py merge
 
       - name: Workflow Summary
         if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          PUBLISH_RESULT: ${{ steps.publish.outputs.result || 'not published' }}
+          PR_URL: ${{ steps.publish.outputs.pr_url }}
+          MERGE_RESULT: ${{ steps.merge.outputs.result || 'not merged' }}
         run: |
           echo ""
           echo "======================================"
           echo " BLACKBOX Sentinel finished"
           echo "======================================"
-          echo " Job status:  ${{ job.status }}"
-          echo " Committed:   ${{ steps.commit.outputs.committed || 'false' }}"
+          echo " Job status:  ${JOB_STATUS}"
+          echo " Publish:     ${PUBLISH_RESULT}"
+          echo " Pull request: ${PR_URL:-none}"
+          echo " Merge:       ${MERGE_RESULT}"
           echo " Provider details are in the 'Run BLACKBOX Sentinel' log."
           echo "======================================"
+          {
+            echo "### BLACKBOX Sentinel"
+            echo "- Job status: \`${JOB_STATUS}\`"
+            echo "- Publish result: \`${PUBLISH_RESULT}\`"
+            if [ -n "${PR_URL}" ]; then echo "- Pull request: ${PR_URL}"; fi
+            echo "- Merge result: \`${MERGE_RESULT}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
