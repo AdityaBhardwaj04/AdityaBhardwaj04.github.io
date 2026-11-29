@@ -2,12 +2,11 @@ name: Deploy to GitHub Pages
 
 on:
   push:
+    # Every push to main deploys, including merged Sentinel PRs (which change
+    # only public/data/). Sentinel no longer pushes to main or dispatches.
     branches:
       - main
-    paths-ignore:
-      # Sentinel pushes only this directory and triggers deploy via
-      # repository_dispatch instead — prevents a double Deploy run.
-      - 'public/data/**'
+  # Kept for manual re-deploys via the REST API; nothing sends it automatically.
   repository_dispatch:
     types: [sentinel-data-update]
 

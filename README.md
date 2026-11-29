@@ -236,10 +236,13 @@ Generate Telemetry
 Write Static JSON
         │
         ▼
-Commit Changes (If Required)
+Push to sentinel/portfolio-sync (If Required)
         │
         ▼
-Deploy Updated Portfolio
+Open / Update Pull Request → PR Check
+        │
+        ▼
+Auto-merge once PR Check passes → Deploy Updated Portfolio
 ```
 
 ---
@@ -319,9 +322,9 @@ Runs whenever code is pushed to `main`.
 
 Runs automatically every six hours.
 
-If Sentinel detects meaningful activity since the previous execution, it updates the portfolio data and commits the changes.
+`main` is protected, so Sentinel never pushes to it. When it detects meaningful activity, it rebuilds the `sentinel/portfolio-sync` branch (latest `main` plus the regenerated `public/data/`) and opens, or updates, a single pull request into `main`.
 
-That commit automatically triggers a new deployment.
+Sentinel then waits for the required **PR Check / validate** check on that exact commit and merges the pull request itself only if the check succeeded. That merge is a push to `main`, which triggers the Deploy workflow. A failed check is never merged: the pull request and its data stay open and the next run re-validates them.
 
 ---
 
