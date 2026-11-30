@@ -1,6 +1,6 @@
 ---
 title: "Bypassing AI Scanner Defenses to Exfiltrate Sensitive Information"
-description: "An investigation into indirect prompt injection against an authenticated AI-powered website scanner, exploring CORS misconfiguration, sensitive-data exposure, defensive behavior, and API-key exfiltration."
+description: "A PortSwigger lab walkthrough exploring indirect prompt injection, AI scanner defenses, CORS misconfiguration, and sensitive data exposure."
 type: "ctf"
 category: "AI Security"
 platform: "PortSwigger Web Security Academy"
